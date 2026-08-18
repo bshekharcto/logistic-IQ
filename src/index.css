@@ -1,0 +1,187 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Google Fonts ───────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+/* ── CSS Custom Properties (brand tokens) ────────────── */
+:root {
+  --brand-primary: #0B3D3A;
+  --brand-primary-dark: #062825;
+  --brand-accent-teal: #0E9C8F;
+  --brand-accent-gold: #C99A3A;
+  --brand-surface: #F5F7F7;
+  --brand-surface-dark: #0F1B1A;
+  --brand-text-primary: #0B1F1D;
+  --brand-text-inverse: #F5F7F7;
+  --brand-border: #DCE3E2;
+  --nav-width: 224px;
+  --topbar-height: 56px;
+}
+
+/* ── Base ──────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background-color: var(--brand-surface);
+  color: var(--brand-text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Tabular numerics ─────────────────────────────── */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* ── Compact table rows ───────────────────────────── */
+.table-compact td,
+.table-compact th {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+/* ── Status chip base ─────────────────────────────── */
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* ── Scrollbar styling ────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #B0BFBE; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #8A9E9C; }
+
+/* ── Dark theme overrides ─────────────────────────── */
+.theme-dark {
+  --tw-bg-opacity: 1;
+  background-color: var(--brand-surface-dark);
+  color: var(--brand-text-inverse);
+}
+
+.theme-dark ::-webkit-scrollbar-thumb { background: #2A4040; }
+
+/* ── KPI number count-up animation ───────────────── */
+@keyframes countUp {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.kpi-value { animation: countUp 0.4s ease-out; }
+
+/* ── Toast slide-in ───────────────────────────────── */
+@keyframes toastSlideIn {
+  from { opacity: 0; transform: translateX(100%); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+.toast-enter { animation: toastSlideIn 0.25s ease-out; }
+
+@keyframes toastSlideOut {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(100%); }
+}
+.toast-exit { animation: toastSlideOut 0.2s ease-in forwards; }
+
+/* ── Sim button (dashed border for simulated actions) */
+.sim-button {
+  border-style: dashed !important;
+  border-color: #0E9C8F !important;
+  color: #0E9C8F !important;
+  background: transparent !important;
+  font-size: 0.75rem;
+  padding: 4px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.sim-button:hover { background: rgba(14,156,143,0.08) !important; }
+
+/* ── Leaflet fixes ────────────────────────────────── */
+.leaflet-container { font-family: 'Inter', sans-serif; }
+
+/* ── Sidebar nav active ───────────────────────────── */
+.nav-item-active {
+  background: rgba(14,156,143,0.15);
+  color: #0E9C8F;
+  border-right: 3px solid #0E9C8F;
+}
+
+/* ── Glassmorphism card ───────────────────────────── */
+.glass-card {
+  background: rgba(255,255,255,0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(220,227,226,0.5);
+}
+
+.glass-card-dark {
+  background: rgba(15,27,26,0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.08);
+}
+
+/* ── Compliance hold banner ───────────────────────── */
+.hold-banner {
+  background: linear-gradient(135deg, #C62828 0%, #8E0000 100%);
+  color: white;
+  padding: 10px 16px;
+  border-radius: 6px;
+  border-left: 4px solid #FF5252;
+}
+
+/* ── Progress bar ─────────────────────────────────── */
+.progress-bar-track {
+  background: #DCE3E2;
+  border-radius: 4px;
+  overflow: hidden;
+  height: 6px;
+}
+.progress-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #0E9C8F, #0B3D3A);
+  transition: width 0.5s ease;
+}
+
+/* ── SAP status chip ──────────────────────────────── */
+.sap-chip-pending { background: #F5F0E8; color: #8B6914; border: 1px solid #C99A3A; }
+.sap-chip-success { background: #E8F5E9; color: #1B5E20; border: 1px solid #2E7D32; }
+.sap-chip-loading { background: #E3F2FD; color: #0D47A1; border: 1px solid #1565C0; }
+
+/* ── Tablet-first inspection/jetty layout ─────────── */
+@media (max-width: 1024px) {
+  :root { --nav-width: 0px; }
+  .tablet-touch-target { min-height: 52px; font-size: 1rem; }
+}
+
+/* ── Public fact badge ────────────────────────────── */
+.public-fact-badge {
+  font-size: 0.65rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #5C7370;
+  border: 1px solid #DCE3E2;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #F0F4F3;
+}
