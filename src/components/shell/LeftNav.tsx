@@ -56,7 +56,7 @@ export function LeftNav() {
             <NavLink
               key={item.module}
               to={item.route}
-              id={`nav-${item.module.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`}
+              id={`nav-${(item.module || '').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`}
               className={`
                 flex items-center gap-2.5 px-3 py-2 rounded-md mb-0.5 text-xs font-medium
                 transition-all duration-150 group relative

@@ -55,6 +55,21 @@ export interface LogistiQStore {
   updateWorkOrderProgress: (workOrderId: string, actualTonnes: number) => void;
   simulateSAPPost: (billingRequestId: string) => void;
   simulateOCR: (documentId: string) => void;
+  createDemand: (
+    demandInput: {
+      customer_id: string;
+      destination_location_id: string;
+      priority: string;
+      required_date: string;
+      notes?: string;
+    },
+    lineItems: Array<{
+      material_id: string;
+      quantity: number;
+      estimated_weight_kg?: number;
+      ccu_id?: string;
+    }>
+  ) => string;
 }
 
 // ── Store implementation ────────────────────────────────────────────────────
@@ -483,6 +498,74 @@ export const useStore = create<LogistiQStore>()(
           body: 'AI extraction complete — 96.4% confidence',
           variant: 'success',
         });
+      },
+
+      // ── Create Demand ──────────────────────────────────────────────────────
+      createDemand: (demandInput, lineItems) => {
+        const state = get();
+        const count = Object.keys(state.demands).length + 1028;
+        const demandId = `DEM-2026-${count}`;
+        const now = getSimulatedNow();
+
+        const newDemand: Demand = {
+          demand_id: demandId,
+          customer_id: demandInput.customer_id,
+          destination_location_id: demandInput.destination_location_id,
+          priority: demandInput.priority,
+          required_date: demandInput.required_date,
+          requested_date: now.split('T')[0],
+          status: 'Draft',
+          notes: demandInput.notes || 'Created via Demand Planning workbench',
+          created_by_user_id: state.currentPersonaId || 'PER-PLN',
+          created_at: now,
+        };
+
+        const newLines = lineItems.map((item, idx) => ({
+          demand_line_id: `DL-${demandId.replace('DEM-', '')}-${String(idx + 1).padStart(2, '0')}`,
+          demand_id: demandId,
+          material_id: item.material_id,
+          quantity: Number(item.quantity) || 1,
+          estimated_weight_kg: Number(item.estimated_weight_kg) || 1000,
+          ccu_id: item.ccu_id || undefined,
+        }));
+
+        const updatedDemandLines = [
+          ...(state.seedData?.demand_lines || []),
+          ...newLines,
+        ];
+
+        const auditEntry = {
+          event_id: `AUD-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          entity_type: 'Demand',
+          entity_id: demandId,
+          event_type: 'Created Demand Request',
+          event_time: now,
+          actor_persona_id: state.currentPersonaId || 'PER-PLN',
+          description: `Demand ${demandId} created with ${newLines.length} line items (${demandInput.priority} Priority).`,
+          from_status: '',
+          to_status: 'Draft',
+        };
+
+        const updatedDemands = { ...state.demands, [demandId]: newDemand };
+
+        const newSeedData = state.seedData
+          ? { ...state.seedData, demand_lines: updatedDemandLines }
+          : null;
+
+        set({
+          demands: updatedDemands,
+          seedData: newSeedData,
+          auditEvents: [auditEntry, ...state.auditEvents],
+          kpis: recalcKPIs(state, { demands: updatedDemands }),
+        });
+
+        get().pushToast({
+          title: 'Demand Request Created',
+          body: `${demandId} created as Draft with ${newLines.length} material line(s).`,
+          variant: 'success',
+        });
+
+        return demandId;
       },
     }),
     {
