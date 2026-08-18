@@ -3,6 +3,10 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
+# Accept Google Maps API key at build time (Vite bakes it into the bundle)
+ARG VITE_GOOGLE_MAPS_API_KEY
+ENV VITE_GOOGLE_MAPS_API_KEY=$VITE_GOOGLE_MAPS_API_KEY
+
 # Install dependencies
 COPY package*.json ./
 RUN npm install --legacy-peer-deps
