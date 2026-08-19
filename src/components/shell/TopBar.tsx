@@ -11,13 +11,15 @@ export function TopBar() {
   const notifRef = useRef<HTMLDivElement>(null);
   const personaRef = useRef<HTMLDivElement>(null);
 
-  const { currentPersonaId, seedData, notifications, demands, ccus, voyages, markAllNotificationsRead, resetDemo, setPersona } = useStore((s) => ({
+  const { currentPersonaId, seedData, notifications, demands, ccus, manifests, voyages, billingRequests, markAllNotificationsRead, resetDemo, setPersona } = useStore((s) => ({
     currentPersonaId: s.currentPersonaId,
     seedData: s.seedData,
     notifications: s.notifications,
     demands: s.demands,
     ccus: s.ccus,
+    manifests: s.manifests,
     voyages: s.voyages,
+    billingRequests: s.billingRequests,
     markAllNotificationsRead: s.markAllNotificationsRead,
     resetDemo: s.resetDemo,
     setPersona: s.setPersona,
@@ -34,23 +36,35 @@ export function TopBar() {
     if (!searchQuery.trim() || !seedData) { setSearchResults([]); return; }
     const q = searchQuery.toLowerCase();
     const results: typeof searchResults = [];
+
     Object.values(demands).forEach((d) => {
-      if (d.demand_id.toLowerCase().includes(q) || d.notes?.toLowerCase().includes(q)) {
-        results.push({ id: d.demand_id, label: `Demand ${d.demand_id}`, route: `/demands` });
+      if (d.demand_id.toLowerCase().includes(q) || d.notes?.toLowerCase().includes(q) || d.customer_id?.toLowerCase().includes(q)) {
+        results.push({ id: d.demand_id, label: `Demand ${d.demand_id}`, route: `/demands?id=${d.demand_id}` });
       }
     });
     Object.values(ccus).forEach((c) => {
-      if (c.ccu_id.toLowerCase().includes(q)) {
-        results.push({ id: c.ccu_id, label: `CCU ${c.ccu_id}`, route: `/supply-base` });
+      if (c.ccu_id.toLowerCase().includes(q) || c.ccu_type?.toLowerCase().includes(q)) {
+        results.push({ id: c.ccu_id, label: `CCU ${c.ccu_id}`, route: `/supply-base?id=${c.ccu_id}` });
+      }
+    });
+    Object.values(manifests || {}).forEach((m) => {
+      if (m.manifest_id.toLowerCase().includes(q)) {
+        results.push({ id: m.manifest_id, label: `Manifest ${m.manifest_id}`, route: `/voyage-planning?id=${m.manifest_id}` });
       }
     });
     Object.values(voyages).forEach((v) => {
-      if (v.voyage_id.toLowerCase().includes(q)) {
-        results.push({ id: v.voyage_id, label: `Voyage ${v.voyage_id}`, route: `/marine-map` });
+      if (v.voyage_id.toLowerCase().includes(q) || v.vessel_id?.toLowerCase().includes(q)) {
+        results.push({ id: v.voyage_id, label: `Voyage ${v.voyage_id}`, route: `/marine-map?id=${v.voyage_id}` });
       }
     });
-    setSearchResults(results.slice(0, 6));
-  }, [searchQuery, seedData, demands, ccus, voyages]);
+    Object.values(billingRequests || {}).forEach((b) => {
+      if (b.billing_request_id.toLowerCase().includes(q)) {
+        results.push({ id: b.billing_request_id, label: `Billing ${b.billing_request_id}`, route: `/billing?id=${b.billing_request_id}` });
+      }
+    });
+
+    setSearchResults(results.slice(0, 8));
+  }, [searchQuery, seedData, demands, ccus, manifests, voyages, billingRequests]);
 
   // Close dropdowns on outside click
   useEffect(() => {
@@ -88,11 +102,16 @@ export function TopBar() {
             {searchResults.map((r) => (
               <button
                 key={r.id}
-                onClick={() => { navigate(r.route); setSearchQuery(''); setSearchResults([]); }}
-                className="w-full text-left px-3 py-2 text-xs text-white hover:bg-white/10 flex items-center gap-2"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  navigate(r.route);
+                  setSearchQuery('');
+                  setSearchResults([]);
+                }}
+                className="w-full text-left px-3 py-2 text-xs text-white hover:bg-white/10 flex items-center gap-2 cursor-pointer"
               >
-                <span className="font-mono text-[#0E9C8F]">{r.id}</span>
-                <span className="text-white/60">{r.label}</span>
+                <span className="font-mono text-[#0E9C8F] font-bold">{r.id}</span>
+                <span className="text-white/70">{r.label}</span>
               </button>
             ))}
           </div>

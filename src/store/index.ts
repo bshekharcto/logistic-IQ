@@ -47,6 +47,12 @@ export interface LogistiQStore {
   resetDemo: () => Promise<void>;
   setPersona: (personaId: string) => void;
   applyTransition: (entityType: string, entityId: string, actionLabel: string, extra?: Record<string, unknown>) => boolean;
+  recordInspection: (
+    ccuId: string,
+    result: 'Pass' | 'Pass with Observation' | 'Action Required',
+    newExpiryDate?: string,
+    notes?: string
+  ) => void;
   markNotificationRead: (notificationId: string) => void;
   markAllNotificationsRead: () => void;
   dismissToast: (toastId: string) => void;
@@ -71,6 +77,60 @@ export interface LogistiQStore {
     }>
   ) => string;
 }
+
+// ── Default Workflow Transitions ──────────────────────────────────────────────
+export const DEFAULT_WORKFLOW_TRANSITIONS: WorkflowTransition[] = [
+  // Demand workflow
+  { entity_type: 'Demand', from_status: 'Draft', action_label: 'Submit for Approval', to_status: 'Pending Approval', side_effects: ['persona_task PER-APR Approval', 'notification PER-APR'], toast_template: 'Demand {entity_id} submitted for approval' },
+  { entity_type: 'Demand', from_status: 'Pending Approval', action_label: 'Approve', to_status: 'Approved', side_effects: ['close originating persona_task', 'notification PER-PLN'], toast_template: 'Demand {entity_id} approved' },
+  { entity_type: 'Demand', from_status: 'Pending Approval', action_label: 'Reject / Send Back', to_status: 'Rejected', side_effects: ['close originating persona_task', 'notification PER-PLN'], toast_template: 'Demand {entity_id} rejected and sent back' },
+  { entity_type: 'Demand', from_status: 'Pending Approval', action_label: 'Reject', to_status: 'Rejected', side_effects: ['close originating persona_task', 'notification PER-PLN'], toast_template: 'Demand {entity_id} rejected' },
+  { entity_type: 'Demand', from_status: 'Approved', action_label: 'Mark Cargo Ready', to_status: 'Cargo Ready', side_effects: [], toast_template: 'Demand {entity_id} marked Cargo Ready' },
+  { entity_type: 'Demand', from_status: 'Cargo Ready', action_label: 'Assign Manifest', to_status: 'In Execution', side_effects: [], toast_template: 'Demand {entity_id} assigned to manifest' },
+  { entity_type: 'Demand', from_status: 'Rejected', action_label: 'Re-submit', to_status: 'Pending Approval', side_effects: ['persona_task PER-APR Approval'], toast_template: 'Demand {entity_id} resubmitted for approval' },
+  { entity_type: 'Demand', from_status: 'Rejected', action_label: 'Submit for Approval', to_status: 'Pending Approval', side_effects: ['persona_task PER-APR Approval'], toast_template: 'Demand {entity_id} resubmitted for approval' },
+
+  // CCU workflow
+  { entity_type: 'CCU', from_status: 'Available', action_label: 'Assign to Manifest', to_status: 'Assigned', side_effects: [], toast_template: 'CCU {entity_id} assigned to manifest' },
+  { entity_type: 'CCU', from_status: 'Assigned', action_label: 'Confirm Packed', to_status: 'Packed', side_effects: [], toast_template: 'CCU {entity_id} confirmed packed' },
+  { entity_type: 'CCU', from_status: 'Packed', action_label: 'Send for Inspection', to_status: 'Inspection Due', side_effects: [], toast_template: 'CCU {entity_id} sent for inspection' },
+  { entity_type: 'CCU', from_status: 'Compliance Hold', action_label: 'Send for Inspection', to_status: 'Inspection Due', side_effects: [], toast_template: 'CCU {entity_id} sent for inspection' },
+  { entity_type: 'CCU', from_status: 'Compliance Hold', action_label: 'Pass Inspection', to_status: 'Available', side_effects: ['close ai_alert', 'close originating persona_task'], toast_template: 'CCU {entity_id} compliance hold lifted' },
+  { entity_type: 'CCU', from_status: 'Compliance Hold', action_label: 'Clear Hold', to_status: 'Available', side_effects: ['close ai_alert', 'close originating persona_task'], toast_template: 'CCU {entity_id} compliance hold lifted' },
+  { entity_type: 'CCU', from_status: 'Inspection Due', action_label: 'Pass Inspection', to_status: 'Available', side_effects: ['close ai_alert', 'close originating persona_task'], toast_template: 'CCU {entity_id} inspection passed' },
+
+  // Manifest workflow
+  { entity_type: 'Manifest', from_status: 'Draft', action_label: 'Release for Sailing', to_status: 'Released', guard: 'Check CCUs for compliance holds', side_effects: ['create_voyage'], toast_template: 'Manifest {entity_id} released for sailing' },
+  { entity_type: 'Manifest', from_status: 'Pending Approval', action_label: 'Approve Manifest', to_status: 'Released', side_effects: ['create_voyage', 'close originating persona_task'], toast_template: 'Manifest {entity_id} approved' },
+  { entity_type: 'Manifest', from_status: 'Pending Approval', action_label: 'Reject Manifest', to_status: 'Rejected', side_effects: ['close originating persona_task'], toast_template: 'Manifest {entity_id} rejected' },
+
+  // Voyage workflow
+  { entity_type: 'Voyage', from_status: 'Scheduled', action_label: 'Depart Base', to_status: 'Departed', side_effects: [], toast_template: 'Voyage {entity_id} departed base' },
+  { entity_type: 'Voyage', from_status: 'Departed', action_label: 'Approach Berth', to_status: 'Approaching', side_effects: [], toast_template: 'Voyage {entity_id} approaching berth' },
+  { entity_type: 'Voyage', from_status: 'Approaching', action_label: 'Berth Vessel', to_status: 'At Berth', side_effects: [], toast_template: 'Voyage {entity_id} birthed' },
+
+  // WorkOrder workflow
+  { entity_type: 'WorkOrder', from_status: 'Scheduled', action_label: 'Start Work Order', to_status: 'In Progress', side_effects: [], toast_template: 'Work order {entity_id} in progress' },
+  { entity_type: 'WorkOrder', from_status: 'Scheduled', action_label: 'Start Work', to_status: 'In Progress', side_effects: [], toast_template: 'Work order {entity_id} in progress' },
+  { entity_type: 'WorkOrder', from_status: 'In Progress', action_label: 'Complete Work Order', to_status: 'Completed', side_effects: [], toast_template: 'Work order {entity_id} completed' },
+
+  // BillingRequest workflow
+  { entity_type: 'BillingRequest', from_status: 'Draft', action_label: 'Submit for Approval', to_status: 'Ready for Approval', side_effects: ['persona_task PER-FIN Approval'], toast_template: 'Billing request {entity_id} submitted' },
+  { entity_type: 'BillingRequest', from_status: 'Ready for Approval', action_label: 'Validate & Submit', to_status: 'Ready for Approval', side_effects: ['persona_task PER-FIN Approval'], toast_template: 'Billing request {entity_id} validated' },
+  { entity_type: 'BillingRequest', from_status: 'Ready for Approval', action_label: 'Approve Billing', to_status: 'Approved', side_effects: ['close originating persona_task'], toast_template: 'Billing request {entity_id} approved' },
+  { entity_type: 'BillingRequest', from_status: 'Ready for Approval', action_label: 'Approve', to_status: 'Approved', side_effects: ['close originating persona_task'], toast_template: 'Billing request {entity_id} approved' },
+  { entity_type: 'BillingRequest', from_status: 'Ready for Approval', action_label: 'Reject Billing', to_status: 'Rejected', side_effects: ['close originating persona_task'], toast_template: 'Billing request {entity_id} rejected' },
+  { entity_type: 'BillingRequest', from_status: 'Ready for Approval', action_label: 'Reject', to_status: 'Rejected', side_effects: ['close originating persona_task'], toast_template: 'Billing request {entity_id} rejected' },
+  { entity_type: 'BillingRequest', from_status: 'Approved', action_label: 'Post to SAP S/4HANA', to_status: 'Posted to SAP', side_effects: [], toast_template: 'Billing request {entity_id} posted to SAP' },
+
+  // AIAlert workflow
+  { entity_type: 'AIAlert', from_status: 'Open', action_label: 'Acknowledge', to_status: 'Acknowledged', side_effects: [], toast_template: 'Alert {entity_id} acknowledged' },
+  { entity_type: 'AIAlert', from_status: 'Open', action_label: 'Resolve', to_status: 'Resolved', side_effects: [], toast_template: 'Alert {entity_id} resolved' },
+  { entity_type: 'AIAlert', from_status: 'Acknowledged', action_label: 'Resolve', to_status: 'Resolved', side_effects: [], toast_template: 'Alert {entity_id} resolved' },
+
+  // PersonaTask workflow
+  { entity_type: 'PersonaTask', from_status: 'Open', action_label: 'Complete Task', to_status: 'Completed', side_effects: [], toast_template: 'Task {entity_id} completed' },
+];
 
 // ── Store implementation ────────────────────────────────────────────────────
 export const useStore = create<LogistiQStore>()(
@@ -165,13 +225,23 @@ export const useStore = create<LogistiQStore>()(
           case 'PersonaTask': currentStatus = state.personaTasks[entityId]?.status || ''; break;
         }
 
-        // Find matching transition
-        const transition: WorkflowTransition | undefined = seedData.workflow_transitions.find(
-          (t) =>
-            t.entity_type === entityType &&
-            t.from_status === currentStatus &&
-            t.action_label === actionLabel
-        );
+        // Combine seed transitions with defaults so custom/fallback rules are always available
+        const seedTransitions = (seedData && Array.isArray(seedData.workflow_transitions)) ? seedData.workflow_transitions : [];
+        const transitionsList = [...seedTransitions, ...DEFAULT_WORKFLOW_TRANSITIONS];
+
+        const targetLabel = actionLabel.trim().toLowerCase();
+        const transition: WorkflowTransition | undefined = transitionsList.find((t) => {
+          if (t.entity_type !== entityType || t.from_status !== currentStatus) return false;
+          const tLabel = t.action_label.trim().toLowerCase();
+          if (tLabel === targetLabel) return true;
+          if (targetLabel.includes('assign') && tLabel.includes('assign')) return true;
+          if (targetLabel.includes('reject') && tLabel.includes('reject')) return true;
+          if (targetLabel.includes('approve') && tLabel.includes('approve')) return true;
+          if (targetLabel.includes('submit') && tLabel.includes('submit')) return true;
+          if (targetLabel.includes('pack') && tLabel.includes('pack')) return true;
+          if (targetLabel.includes('inspect') && tLabel.includes('inspect')) return true;
+          return false;
+        });
 
         if (!transition) {
           console.warn(`No transition found: ${entityType}/${currentStatus}/${actionLabel}`);
@@ -278,8 +348,11 @@ export const useStore = create<LogistiQStore>()(
               };
             }
 
-            // Close linked persona tasks
-            if (effect.includes('close originating persona_task')) {
+            // Close linked persona tasks on approval, rejection, or completion
+            if (
+              effect.includes('close originating persona_task') ||
+              ['Approved', 'Rejected', 'Completed', 'Closed'].includes(newStatus)
+            ) {
               for (const [taskId, task] of Object.entries(newPersonaTasks)) {
                 if (task.related_entity_id === entityId && task.status === 'Open') {
                   newPersonaTasks[taskId] = { ...task, status: 'Closed' };
@@ -317,6 +390,24 @@ export const useStore = create<LogistiQStore>()(
             }
           }
 
+          // Set linked CCUs to In Transit when Manifest is Released
+          if (entityType === 'Manifest' && (newStatus === 'Released' || newStatus === 'In Execution')) {
+            const manifestLines = s.seedData?.manifest_lines || [];
+            const linkedCCUIds = manifestLines
+              .filter((ml) => ml.manifest_id === entityId && ml.ccu_id)
+              .map((ml) => ml.ccu_id as string);
+
+            if (linkedCCUIds.length > 0) {
+              const updatedCCUs = { ...(updates.ccus || s.ccus) };
+              for (const ccuId of linkedCCUIds) {
+                if (updatedCCUs[ccuId]) {
+                  updatedCCUs[ccuId] = { ...updatedCCUs[ccuId], status: 'In Transit' };
+                }
+              }
+              updates.ccus = updatedCCUs;
+            }
+          }
+
           updates.personaTasks = newPersonaTasks;
           updates.notifications = newNotifications;
           updates.aiAlerts = newAIAlerts;
@@ -329,30 +420,93 @@ export const useStore = create<LogistiQStore>()(
         });
 
         // Fire toast
-        const toastTemplates = seedData.toast_templates;
-        if (toastTemplates) {
-          const templates = Array.isArray(toastTemplates)
-            ? toastTemplates
-            : Object.values(toastTemplates);
-          const tpl = (templates as { key?: string; action_label?: string; title: string; body: string }[]).find(
-            (t) => t.key === actionLabel || t.action_label === actionLabel
-          );
-          if (tpl) {
-            get().pushToast({
-              title: tpl.title,
-              body: interpolateToast(tpl.body || '', entityId),
-              variant: 'success',
-            });
-          } else {
-            get().pushToast({
-              title: `${entityType} Updated`,
-              body: `${entityId} → ${newStatus}`,
-              variant: 'success',
-            });
+        const isRejected = newStatus === 'Rejected';
+        const isApproved = newStatus === 'Approved';
+        const variant = isRejected ? 'error' : isApproved ? 'success' : 'info';
+        const toastBody = transition.toast_template
+          ? interpolateToast(transition.toast_template, entityId)
+          : `${entityType} ${entityId} status updated to ${newStatus}`;
+
+        get().pushToast({
+          title: isRejected ? `${actionLabel} — Rejected` : isApproved ? `${actionLabel} — Approved` : actionLabel,
+          body: toastBody,
+          variant,
+        });
+
+        return true;
+      },
+
+      // ── Record Inspection ──────────────────────────────────────────────────
+      recordInspection: (
+        ccuId: string,
+        result: 'Pass' | 'Pass with Observation' | 'Action Required',
+        newExpiryDate?: string,
+        notes?: string
+      ) => {
+        const state = get();
+        const ccu = state.ccus[ccuId];
+        if (!ccu) return;
+
+        const now = getSimulatedNow();
+        const todayStr = now.split('T')[0];
+        const certExpiry = newExpiryDate || '2027-08-18';
+        const isPass = result === 'Pass' || result === 'Pass with Observation';
+        const newStatus = isPass ? 'Available' : 'Compliance Hold';
+
+        const updatedCCU: CCU = {
+          ...ccu,
+          status: newStatus,
+          lifting_cert_expiry: isPass ? certExpiry : ccu.lifting_cert_expiry,
+          last_inspection_date: todayStr,
+        };
+
+        if (state.seedData) {
+          if (!state.seedData.inspections) state.seedData.inspections = [];
+          state.seedData.inspections.unshift({
+            inspection_id: `INSP-${Date.now()}`,
+            ccu_id: ccuId,
+            inspection_date: todayStr,
+            result: isPass ? 'Pass' : 'Action Required',
+            inspector_persona_id: state.currentPersonaId || 'PER-HSE',
+            lifting_cert_expiry: certExpiry,
+            notes: notes || (isPass ? 'Lifting & NDT inspection passed. Certificate renewed.' : 'Defects identified.'),
+          });
+        }
+
+        const updatedAlerts = { ...state.aiAlerts };
+        if (isPass) {
+          for (const [alertId, alert] of Object.entries(updatedAlerts)) {
+            if (alert.entity_id === ccuId && alert.status === 'Open') {
+              updatedAlerts[alertId] = { ...alert, status: 'Resolved', resolved_at: now };
+            }
           }
         }
 
-        return true;
+        const auditEvent: AuditEvent = {
+          event_id: `AUD-${Date.now()}`,
+          entity_type: 'CCU',
+          entity_id: ccuId,
+          event_type: 'Inspection',
+          event_time: now,
+          actor_persona_id: state.currentPersonaId || 'PER-HSE',
+          description: `Inspection Result (${result}): ${ccuId} status updated to ${newStatus}. Cert expiry: ${certExpiry}`,
+          from_status: ccu.status,
+          to_status: newStatus,
+        };
+
+        set({
+          ccus: { ...state.ccus, [ccuId]: updatedCCU },
+          aiAlerts: updatedAlerts,
+          auditEvents: [auditEvent, ...state.auditEvents],
+        });
+
+        get().pushToast({
+          title: `Inspection Recorded: ${result}`,
+          body: isPass
+            ? `CCU ${ccuId} passed inspection. Status updated to Available (Cert Expiry: ${certExpiry}).`
+            : `CCU ${ccuId} placed on Compliance Hold.`,
+          variant: isPass ? 'success' : 'error',
+        });
       },
 
       // ── Notifications ─────────────────────────────────────────────────────

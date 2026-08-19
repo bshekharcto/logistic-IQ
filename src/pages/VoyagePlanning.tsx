@@ -1,12 +1,21 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../store';
 import { StatusChip } from '../components/common/StatusChip';
 import { AuditFeed } from '../components/common/AuditFeed';
 
 export function VoyagePlanning() {
-  const [selectedId, setSelectedId] = useState<string | null>('MAN-260818-003');
+  const [searchParams] = useSearchParams();
+  const paramId = searchParams.get('id');
+  const [selectedId, setSelectedId] = useState<string | null>(paramId || 'MAN-260818-003');
   const [assigningVessel, setAssigningVessel] = useState(false);
   const [selectedVessel, setSelectedVessel] = useState<string>('');
+
+  useEffect(() => {
+    if (paramId) {
+      setSelectedId(paramId);
+    }
+  }, [paramId]);
 
   const { seedData, manifests, ccus, applyTransition, currentPersonaId } = useStore((s) => ({
     seedData: s.seedData,

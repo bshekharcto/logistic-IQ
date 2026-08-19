@@ -1,11 +1,20 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../store';
 import { StatusChip } from '../components/common/StatusChip';
 import { formatAED } from '../data/seedLoader';
 
 export function BillingWorkbench() {
-  const [selectedId, setSelectedId] = useState<string | null>('BILL-2608-004');
+  const [searchParams] = useSearchParams();
+  const paramId = searchParams.get('id');
+  const [selectedId, setSelectedId] = useState<string | null>(paramId || 'BILL-2608-004');
   const [generating, setGenerating] = useState(false);
+
+  useEffect(() => {
+    if (paramId) {
+      setSelectedId(paramId);
+    }
+  }, [paramId]);
 
   const { seedData, billingRequests, voyages, workOrders, applyTransition, pushToast, currentPersonaId } = useStore((s) => ({
     seedData: s.seedData,

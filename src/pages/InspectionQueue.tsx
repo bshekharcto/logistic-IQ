@@ -1,19 +1,28 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../store';
 import { StatusChip } from '../components/common/StatusChip';
 
 export function InspectionQueue() {
-  const [selectedId, setSelectedId] = useState<string | null>('CCU-26001');
+  const [searchParams] = useSearchParams();
+  const paramId = searchParams.get('id');
+  const [selectedId, setSelectedId] = useState<string | null>(paramId || 'CCU-26001');
   const [inspResult, setInspResult] = useState<string>('Pass');
   const [inspNotes, setInspNotes] = useState('');
   const [inspDate, setInspDate] = useState('2026-08-25');
   const [photoCount, setPhotoCount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
 
-  const { seedData, ccus, applyTransition, currentPersonaId } = useStore((s) => ({
+  useEffect(() => {
+    if (paramId) {
+      setSelectedId(paramId);
+    }
+  }, [paramId]);
+
+  const { seedData, ccus, recordInspection, currentPersonaId } = useStore((s) => ({
     seedData: s.seedData,
     ccus: s.ccus,
-    applyTransition: s.applyTransition,
+    recordInspection: s.recordInspection,
     currentPersonaId: s.currentPersonaId,
   }));
 
@@ -38,19 +47,16 @@ export function InspectionQueue() {
     setSubmitting(true);
 
     setTimeout(() => {
-      const actionMap: Record<string, string> = {
-        'Pass': 'Complete Re-inspection: Pass',
-        'Pass with Observation': 'Complete Re-inspection: Pass',
-        'Action Required': 'Inspection Result: Action Required',
-      };
-      const action = actionMap[inspResult] || 'Complete Re-inspection: Pass';
-      applyTransition('CCU', selectedCCU.ccu_id, action);
+      recordInspection(
+        selectedCCU.ccu_id,
+        inspResult as 'Pass' | 'Pass with Observation' | 'Action Required',
+        inspDate,
+        inspNotes
+      );
       setSubmitting(false);
       setSelectedId(null);
-    }, 800);
+    }, 400);
   };
-
-  const isHSE = currentPersonaId === 'PER-HSE';
 
   return (
     <div className="min-h-screen bg-[#F5F7F7]">
@@ -259,22 +265,20 @@ export function InspectionQueue() {
                   )}
 
                   {/* Submit */}
-                  {isHSE && (
-                    <button
-                      id="submit-inspection-btn"
-                      onClick={handleSubmitInspection}
-                      disabled={submitting}
-                      className={`w-full py-4 rounded-xl text-base font-bold transition-all tablet-touch-target ${
-                        submitting
-                          ? 'bg-gray-200 text-gray-400 cursor-wait'
-                          : inspResult === 'Pass' || inspResult === 'Pass with Observation'
-                            ? 'bg-[#2E7D32] hover:bg-[#388E3C] text-white shadow-md hover:shadow-lg'
-                            : 'bg-[#C62828] hover:bg-[#D32F2F] text-white shadow-md hover:shadow-lg'
-                      }`}
-                    >
-                      {submitting ? '⌛ Submitting…' : `Submit: ${inspResult}`}
-                    </button>
-                  )}
+                  <button
+                    id="submit-inspection-btn"
+                    onClick={handleSubmitInspection}
+                    disabled={submitting}
+                    className={`w-full py-4 rounded-xl text-base font-bold transition-all tablet-touch-target ${
+                      submitting
+                        ? 'bg-gray-200 text-gray-400 cursor-wait'
+                        : inspResult === 'Pass' || inspResult === 'Pass with Observation'
+                          ? 'bg-[#2E7D32] hover:bg-[#388E3C] text-white shadow-md hover:shadow-lg'
+                          : 'bg-[#C62828] hover:bg-[#D32F2F] text-white shadow-md hover:shadow-lg'
+                    }`}
+                  >
+                    {submitting ? '⌛ Submitting…' : `Submit: ${inspResult}`}
+                  </button>
                 </div>
               </div>
             ) : (

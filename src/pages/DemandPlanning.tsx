@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../store';
 import { StatusChip } from '../components/common/StatusChip';
 import { AuditFeed } from '../components/common/AuditFeed';
@@ -19,9 +20,17 @@ interface LineItemForm {
 }
 
 export function DemandPlanning() {
+  const [searchParams] = useSearchParams();
+  const paramId = searchParams.get('id');
   const [viewMode, setViewMode] = useState<ViewMode>('table');
-  const [selectedId, setSelectedId] = useState<string | null>('DEM-2026-1027');
+  const [selectedId, setSelectedId] = useState<string | null>(paramId || 'DEM-2026-1027');
   const [showNewForm, setShowNewForm] = useState(false);
+
+  useEffect(() => {
+    if (paramId) {
+      setSelectedId(paramId);
+    }
+  }, [paramId]);
 
   const { seedData, demands, applyTransition, currentPersonaId, createDemand } = useStore((s) => ({
     seedData: s.seedData,
@@ -346,6 +355,19 @@ export function DemandPlanning() {
               </table>
             </div>
 
+            {/* Rejection Alert Banner */}
+            {selectedDemand.status === 'Rejected' && (
+              <div className="bg-[#C62828]/10 border border-[#C62828]/30 rounded-xl p-3.5 mb-5 flex items-start gap-3">
+                <span className="text-base">⚠️</span>
+                <div>
+                  <h4 className="text-xs font-bold text-[#C62828]">Demand Request Rejected & Sent Back</h4>
+                  <p className="text-2xs text-gray-600 mt-0.5">
+                    This requisition was rejected during review. Review the audit trail below and click Re-submit for Approval once corrected.
+                  </p>
+                </div>
+              </div>
+            )}
+
             {/* Actions */}
             <div className="flex flex-wrap gap-2 mb-5">
               {selectedDemand.status === 'Draft' && (
@@ -357,7 +379,16 @@ export function DemandPlanning() {
                   Submit for Approval
                 </button>
               )}
-              {selectedDemand.status === 'Pending Approval' && canApprove && (
+              {selectedDemand.status === 'Rejected' && (
+                <button
+                  id="resubmit-demand-btn"
+                  onClick={() => applyTransition('Demand', selectedDemand.demand_id, 'Submit for Approval')}
+                  className="bg-[#C99A3A] hover:bg-[#D9AA4A] text-white text-xs font-semibold px-4 py-2 rounded-md transition-all shadow-sm flex items-center gap-1"
+                >
+                  <span>↺</span> Re-submit for Approval
+                </button>
+              )}
+              {selectedDemand.status === 'Pending Approval' && (
                 <>
                   <button
                     id="approve-demand-btn"
@@ -371,7 +402,7 @@ export function DemandPlanning() {
                     onClick={() => applyTransition('Demand', selectedDemand.demand_id, 'Reject / Send Back')}
                     className="bg-[#C62828] hover:bg-[#D32F2F] text-white text-xs font-semibold px-4 py-2 rounded-md transition-all shadow-sm"
                   >
-                    ✕ Reject
+                    ✕ Reject / Send Back
                   </button>
                 </>
               )}
