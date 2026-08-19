@@ -20,7 +20,7 @@ export function AppShell({ dark = false }: AppShellProps) {
           pt-14 transition-all duration-200
           ${currentPersonaId ? 'pl-56' : ''}
           min-h-screen
-          ${dark ? 'bg-[#0F1B1A]' : 'bg-[#F5F7F7]'}
+          ${dark ? 'bg-[#0F1B1A]' : 'bg-white'}
         `}
       >
         <Outlet />

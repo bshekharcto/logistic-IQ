@@ -99,7 +99,7 @@ export function MyApprovals() {
   };
 
   return (
-    <div className="flex h-[calc(100vh-56px)] overflow-hidden bg-[#F5F7F7]">
+    <div className="flex h-[calc(100vh-56px)] overflow-hidden bg-white">
       {/* Left — inbox list */}
       <div className="bg-white border-r border-[#DCE3E2] overflow-y-auto flex-shrink-0" style={{ width: '380px' }}>
         <div className="px-4 py-3 border-b border-[#DCE3E2]">

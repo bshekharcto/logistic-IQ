@@ -99,8 +99,8 @@ export function PersonaSwitcher() {
                 className={`
                   group text-left p-4 rounded-xl border transition-all duration-200 animate-fade-in
                   ${isActive
-                    ? 'border-[#0E9C8F] bg-[#0E9C8F]/10 shadow-lg shadow-[#0E9C8F]/10'
-                    : 'border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/25'
+                    ? 'border-[#0E9C8F] border-2 bg-white shadow-xl shadow-[#0E9C8F]/10 scale-[1.02]'
+                    : 'border-gray-200 bg-white hover:border-[#0E9C8F]/60 hover:shadow-md hover:scale-[1.01]'
                   }
                 `}
               >
@@ -113,9 +113,9 @@ export function PersonaSwitcher() {
                     {persona.avatar_initials || persona.name?.[0] || '?'}
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs text-white/30">{deviceIcon}</span>
+                    <span className="text-xs text-gray-400">{deviceIcon}</span>
                     {isActive && (
-                      <span className="text-2xs bg-[#0E9C8F] text-white px-1.5 py-0.5 rounded-full font-semibold">
+                      <span className="text-[10px] bg-[#0E9C8F] text-white px-1.5 py-0.5 rounded-full font-bold">
                         Active
                       </span>
                     )}
@@ -123,33 +123,33 @@ export function PersonaSwitcher() {
                 </div>
 
                 {/* Name */}
-                <h3 className="text-white font-semibold text-sm leading-tight mb-0.5">
+                <h3 className="text-[#0B1F1D] font-bold text-sm leading-tight mb-1">
                   {persona.name}
                 </h3>
 
                 {/* Role */}
-                <p className="text-white/50 text-xs leading-tight mb-3">
+                <p className="text-[#0E9C8F] font-semibold text-xs leading-tight mb-2">
                   {roleDesc.split('·')[0]}
                 </p>
 
                 {/* Goal */}
                 {persona.primary_goal && (
-                  <p className="text-white/35 text-2xs leading-tight mb-3 italic">
+                  <p className="text-gray-500 text-2xs leading-normal mb-3 font-medium italic">
                     "{persona.primary_goal}"
                   </p>
                 )}
 
                 {/* Demo credentials */}
                 {login && (
-                  <div className="border-t border-white/10 pt-2 mt-2">
-                    <p className="text-2xs text-white/25 uppercase tracking-wider mb-1">
+                  <div className="border-t border-gray-100 pt-2 mt-2">
+                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1">
                       Demo credentials
                     </p>
                     {login.demo_email && (
-                      <p className="text-2xs font-mono text-white/40 truncate">{login.demo_email}</p>
+                      <p className="text-2xs font-mono text-gray-600 truncate" title={login.demo_email}>{login.demo_email}</p>
                     )}
                     {login.demo_pin && (
-                      <p className="text-2xs font-mono text-white/40">PIN: {login.demo_pin}</p>
+                      <p className="text-2xs font-mono text-gray-600">PIN: {login.demo_pin}</p>
                     )}
                   </div>
                 )}

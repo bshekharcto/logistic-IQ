@@ -11,6 +11,47 @@ const STATUS_ORDER = [
 
 type ViewMode = 'table' | 'kanban';
 
+const getStatusTheme = (status: string, seedData: any) => {
+  const statusColors = seedData?.ui_tokens?.status_colors || {};
+  const DEFAULT_STATUS_COLORS: Record<string, string> = {
+    Draft: '#616161',
+    'Pending Approval': '#C99A3A',
+    Approved: '#2E7D32',
+    Rejected: '#C62828',
+    'Cargo Ready': '#1565C0',
+    'In Execution': '#0E9C8F',
+    Completed: '#2E7D32',
+    'Compliance Hold': '#C62828',
+    Available: '#2E7D32',
+    'In Use': '#0E9C8F',
+    'Ready for Approval': '#C99A3A',
+    'Posted to SAP': '#2E7D32',
+    Invoiced: '#2E7D32',
+    Scheduled: '#616161',
+    Departed: '#1565C0',
+    Approaching: '#0E9C8F',
+    'At Berth': '#2E7D32',
+    Open: '#C99A3A',
+    Acknowledged: '#1565C0',
+    Resolved: '#2E7D32',
+  };
+  const color = statusColors[status] || DEFAULT_STATUS_COLORS[status] || '#8A8F8C';
+
+  const hexToRgba = (hex: string, alpha: number): string => {
+    const cleanHex = hex.startsWith('#') ? hex.slice(1) : hex;
+    const r = parseInt(cleanHex.slice(0, 2), 16) || 120;
+    const g = parseInt(cleanHex.slice(2, 4), 16) || 120;
+    const b = parseInt(cleanHex.slice(4, 6), 16) || 120;
+    return `rgba(${r},${g},${b},${alpha})`;
+  };
+
+  return {
+    bg: hexToRgba(color, 0.08),
+    border: hexToRgba(color, 0.45),
+    color,
+  };
+};
+
 interface LineItemForm {
   id: string;
   material_id: string;
@@ -248,22 +289,29 @@ export function DemandPlanning() {
                       <span className="text-2xs text-gray-400 font-medium">{items.length}</span>
                     </div>
                     <div className="space-y-2">
-                      {items.map((demand) => (
-                        <div
-                          key={demand.demand_id}
-                          onClick={() => setSelectedId(demand.demand_id)}
-                          className={`bg-white border rounded-lg p-2.5 cursor-pointer hover:shadow-card-hover transition-all ${
-                            demand.demand_id === selectedId ? 'border-[#0E9C8F]' : 'border-[#DCE3E2]'
-                          }`}
-                        >
-                          <p className="font-mono text-xs font-bold text-[#0B3D3A]">{demand.demand_id}</p>
-                          <p className="text-2xs text-gray-500 mt-0.5">{getCustomerName(demand.customer_id)}</p>
-                          <p className="text-2xs text-gray-400">{getLocationName(demand.destination_location_id)}</p>
-                          {demand.priority === 'High' && (
-                            <span className="text-2xs text-[#C62828] font-semibold">↑ High Priority</span>
-                          )}
-                        </div>
-                      ))}
+                      {items.map((demand) => {
+                        const theme = getStatusTheme(status, seedData);
+                        const isSelected = demand.demand_id === selectedId;
+                        return (
+                          <div
+                            key={demand.demand_id}
+                            onClick={() => setSelectedId(demand.demand_id)}
+                            className="p-3 cursor-pointer rounded-xl border border-l-4 transition-all duration-200 shadow-[0_2px_3px_rgba(0,0,0,0.04)] hover:shadow-[0_3px_5px_rgba(0,0,0,0.06)] hover:-translate-y-0.5"
+                            style={{
+                              backgroundColor: theme.bg,
+                              borderLeftColor: theme.color,
+                              borderColor: isSelected ? theme.color : theme.border,
+                            }}
+                          >
+                            <p className="font-mono text-xs font-bold truncate" style={{ color: theme.color }}>{demand.demand_id}</p>
+                            <p className="text-2xs text-[#0B1F1D] font-semibold mt-1 truncate" title={getCustomerName(demand.customer_id)}>{getCustomerName(demand.customer_id)}</p>
+                            <p className="text-2xs text-gray-500 font-medium truncate" title={getLocationName(demand.destination_location_id)}>{getLocationName(demand.destination_location_id)}</p>
+                            {demand.priority === 'High' && (
+                              <span className="text-2xs text-[#C62828] font-bold mt-1.5 block">↑ High Priority</span>
+                            )}
+                          </div>
+                        );
+                      })}
                       {items.length === 0 && (
                         <div className="border-2 border-dashed border-gray-100 rounded-lg p-3 text-center">
                           <p className="text-2xs text-gray-300">—</p>
@@ -388,24 +436,7 @@ export function DemandPlanning() {
                   <span>↺</span> Re-submit for Approval
                 </button>
               )}
-              {selectedDemand.status === 'Pending Approval' && (
-                <>
-                  <button
-                    id="approve-demand-btn"
-                    onClick={() => applyTransition('Demand', selectedDemand.demand_id, 'Approve')}
-                    className="bg-[#2E7D32] hover:bg-[#388E3C] text-white text-xs font-semibold px-4 py-2 rounded-md transition-all shadow-sm"
-                  >
-                    ✓ Approve
-                  </button>
-                  <button
-                    id="reject-demand-btn"
-                    onClick={() => applyTransition('Demand', selectedDemand.demand_id, 'Reject / Send Back')}
-                    className="bg-[#C62828] hover:bg-[#D32F2F] text-white text-xs font-semibold px-4 py-2 rounded-md transition-all shadow-sm"
-                  >
-                    ✕ Reject / Send Back
-                  </button>
-                </>
-              )}
+
               {selectedDemand.status === 'Approved' && (
                 <button
                   onClick={() => applyTransition('Demand', selectedDemand.demand_id, 'Mark Cargo Ready')}
@@ -522,7 +553,7 @@ export function DemandPlanning() {
                 <div className="space-y-2.5">
                   {lineItems.map((item, idx) => (
                     <div key={item.id} className="bg-white border border-[#DCE3E2] rounded-lg p-3 grid grid-cols-12 gap-2 items-center">
-                      <div className="col-span-4">
+                      <div className="col-span-6">
                         <label className="text-2xs text-gray-400 block mb-0.5">Material</label>
                         <select
                           value={item.material_id}
@@ -548,7 +579,7 @@ export function DemandPlanning() {
                         />
                       </div>
 
-                      <div className="col-span-2">
+                      <div className="col-span-3">
                         <label className="text-2xs text-gray-400 block mb-0.5">Est. Weight (kg)</label>
                         <input
                           type="number"
@@ -556,22 +587,6 @@ export function DemandPlanning() {
                           onChange={(e) => handleLineChange(item.id, 'estimated_weight_kg', e.target.value)}
                           className="w-full border border-gray-200 rounded px-2 py-1 text-2xs tabular-nums text-[#0B1F1D] focus:outline-none focus:border-[#0E9C8F]"
                         />
-                      </div>
-
-                      <div className="col-span-3">
-                        <label className="text-2xs text-gray-400 block mb-0.5">CCU Container</label>
-                        <select
-                          value={item.ccu_id || ''}
-                          onChange={(e) => handleLineChange(item.id, 'ccu_id', e.target.value)}
-                          className="w-full border border-gray-200 rounded px-2 py-1 text-2xs font-mono text-[#0B3D3A] focus:outline-none focus:border-[#0E9C8F]"
-                        >
-                          <option value="">(Unassigned)</option>
-                          {seedData.ccus?.map((c) => (
-                            <option key={c.ccu_id} value={c.ccu_id}>
-                              {c.ccu_id} ({c.status})
-                            </option>
-                          ))}
-                        </select>
                       </div>
 
                       <div className="col-span-1 text-right pt-3">

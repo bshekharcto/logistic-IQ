@@ -53,28 +53,28 @@ export function AuditFeed({ dark = false, limit = 10, entityId }: AuditFeedProps
             {/* Timeline */}
             <div className="flex flex-col items-center">
               <div
-                className="w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ring-2 ring-white"
+                className="w-2.5 h-2.5 rounded-full mt-1.5 flex-shrink-0 ring-2 ring-white"
                 style={{ backgroundColor: color }}
               />
               {idx < events.length - 1 && (
-                <div className={`w-0.5 flex-1 mt-1 ${dark ? 'bg-white/10' : 'bg-gray-100'}`} />
+                <div className={`w-0.5 flex-1 mt-1.5 ${dark ? 'bg-white/25' : 'bg-[#1565C0]/45'}`} />
               )}
             </div>
 
             {/* Content */}
             <div className={`pb-4 flex-1 ${idx < events.length - 1 ? '' : ''}`}>
               <div className="flex items-start justify-between gap-2">
-                <p className={`text-xs font-medium leading-tight ${dark ? 'text-white/80' : 'text-gray-800'}`}>
+                <p className={`text-xs font-semibold leading-tight ${dark ? 'text-white/80' : 'text-[#0B1F1D]'}`}>
                   {event.description || event.event_type}
                 </p>
-                <span className={`text-2xs flex-shrink-0 tabular-nums ${dark ? 'text-white/40' : 'text-gray-400'}`}>
+                <span className={`text-2xs flex-shrink-0 tabular-nums ${dark ? 'text-white/40' : 'text-gray-600 font-medium'}`}>
                   {relativeTime(event.event_time)}
                 </span>
               </div>
               {event.entity_id && (
-                <p className={`text-2xs mt-0.5 ${dark ? 'text-white/40' : 'text-gray-400'}`}>
+                <p className={`text-2xs mt-0.5 ${dark ? 'text-white/40' : 'text-gray-600 font-medium'}`}>
                   <span className="font-mono">{event.entity_type}</span>{' '}
-                  <span className="font-mono font-medium" style={{ color }}>{event.entity_id}</span>
+                  <span className="font-mono font-bold" style={{ color }}>{event.entity_id}</span>
                   {event.from_status && event.to_status && (
                     <> · {event.from_status} → {event.to_status}</>
                   )}

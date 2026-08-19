@@ -66,12 +66,12 @@ export function MarineMap() {
     : [];
 
   return (
-    <div className="theme-dark bg-[#0F1B1A] flex flex-col h-[calc(100vh-56px)] overflow-hidden">
+    <div className="bg-white flex flex-col h-[calc(100vh-56px)] overflow-hidden">
       {/* Header */}
-      <div className="px-6 py-3 border-b border-white/10 flex items-center justify-between flex-shrink-0 bg-[#0A1F1E]">
+      <div className="px-6 py-3 border-b border-[#DCE3E2] flex items-center justify-between flex-shrink-0 bg-white">
         <div>
-          <h1 className="text-lg font-bold text-white">Live Marine Map</h1>
-          <p className="text-xs text-white/40">
+          <h1 className="text-lg font-bold text-[#0B1F1D]">Live Marine Map</h1>
+          <p className="text-xs text-gray-500">
             {activeVoyages.length} active voyages · Arabian Gulf · {useFallback ? 'Vector Marine Map' : 'Google Maps'}
           </p>
         </div>
@@ -86,7 +86,7 @@ export function MarineMap() {
           ) : (
             <button
               onClick={() => setUseFallback(true)}
-              className="text-2xs text-white/50 hover:text-white border border-white/20 px-2.5 py-1 rounded"
+              className="text-2xs text-gray-500 hover:text-gray-800 border border-gray-300 px-2.5 py-1 rounded bg-white hover:bg-gray-50"
             >
               Switch to Vector Map
             </button>
@@ -100,10 +100,10 @@ export function MarineMap() {
 
       <div className="flex flex-1 overflow-hidden">
         {/* Voyage sidebar */}
-        <div className="w-72 border-r border-white/10 overflow-y-auto flex-shrink-0 bg-[#0B1F1D]">
+        <div className="w-72 border-r border-[#DCE3E2] overflow-y-auto flex-shrink-0 bg-white">
           <div className="p-3 space-y-2">
             {activeVoyages.length === 0 && (
-              <p className="text-xs text-white/30 text-center py-8">No active voyages</p>
+              <p className="text-xs text-gray-400 text-center py-8">No active voyages</p>
             )}
             {activeVoyages.map((voyage) => (
               <button
@@ -112,12 +112,12 @@ export function MarineMap() {
                 onClick={() => setSelectedVoyageId(voyage.voyage_id)}
                 className={`w-full text-left p-3 rounded-xl border transition-all ${
                   selectedVoyageId === voyage.voyage_id
-                    ? 'border-[#0E9C8F] bg-[#0E9C8F]/10'
-                    : 'border-white/10 bg-white/3 hover:bg-white/8'
+                    ? 'border-[#0E9C8F] bg-[#EBF5F4]'
+                    : 'border-[#DCE3E2] bg-gray-50/50 hover:bg-gray-50'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-mono text-xs font-bold text-white">
+                  <span className="font-mono text-xs font-bold text-[#0B1F1D]">
                     {voyage.voyage_id}
                     {voyage.voyage_id === 'VYG-260818-001' && (
                       <span className="ml-1 text-2xs text-[#C99A3A]">★</span>
@@ -125,17 +125,17 @@ export function MarineMap() {
                   </span>
                   <StatusChip status={voyage.status} size="sm" />
                 </div>
-                <p className="text-2xs text-white/50">{getVesselName(voyage.vessel_id)}</p>
-                <p className="text-2xs text-white/40">
+                <p className="text-2xs text-gray-600 truncate" title={getVesselName(voyage.vessel_id)}>{getVesselName(voyage.vessel_id)}</p>
+                <p className="text-2xs text-gray-500 truncate" title={getLocationName(voyage.destination_location_id)}>
                   → {getLocationName(voyage.destination_location_id)}
                 </p>
                 {voyage.progress_pct !== undefined && (
                   <div className="mt-2">
-                    <div className="flex justify-between text-2xs text-white/40 mb-1">
+                    <div className="flex justify-between text-2xs text-gray-500 mb-1">
                       <span>Progress</span>
                       <span className="tabular-nums text-[#0E9C8F] font-semibold">{voyage.progress_pct}%</span>
                     </div>
-                    <div className="h-1 bg-white/10 rounded-full overflow-hidden">
+                    <div className="h-1 bg-gray-200 rounded-full overflow-hidden">
                       <div
                         className="h-full bg-[#0E9C8F] rounded-full transition-all duration-500"
                         style={{ width: `${voyage.progress_pct}%` }}
@@ -148,28 +148,28 @@ export function MarineMap() {
           </div>
 
           {/* Legend */}
-          <div className="p-3 border-t border-white/10 mt-2">
-            <p className="text-2xs text-white/30 uppercase tracking-wider mb-2">Legend</p>
+          <div className="p-3 border-t border-[#DCE3E2] mt-2">
+            <p className="text-2xs text-gray-400 uppercase tracking-wider mb-2">Legend</p>
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 bg-[#0E9C8F] rounded-sm" />
-                <span className="text-2xs text-white/50">Offshore Platform</span>
+                <span className="text-2xs text-gray-600">Offshore Platform</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 bg-[#C99A3A] rounded-full" />
-                <span className="text-2xs text-white/50">Onshore Base</span>
+                <span className="text-2xs text-gray-600">Onshore Base</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 bg-[#0E9C8F] transform rotate-45" style={{ clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)' }} />
-                <span className="text-2xs text-white/50">Vessel (Selected)</span>
+                <span className="text-2xs text-gray-600">Vessel (Selected)</span>
               </div>
             </div>
           </div>
         </div>
 
         {/* Map area */}
-        <div className="flex-1 flex flex-col relative">
-          <div className="flex-1 relative bg-[#0A1F1E]">
+        <div className="flex-1 flex flex-col relative p-4 bg-white gap-4">
+          <div className="flex-1 relative bg-gray-100 rounded-xl overflow-hidden shadow border border-gray-200">
             <MapErrorBoundary
               fallback={
                 <SVGFallbackMap
@@ -211,38 +211,38 @@ export function MarineMap() {
 
           {/* Bottom detail panel */}
           {selectedVoyage && (
-            <div className="border-t border-white/10 p-4 bg-[#0B2A28] flex-shrink-0">
+            <div className="p-4 bg-white border border-[#DCE3E2] rounded-xl shadow flex-shrink-0">
               <div className="flex items-center gap-6 overflow-x-auto">
                 <div className="flex-shrink-0">
-                  <p className="text-2xs text-white/40 uppercase tracking-wider">Voyage</p>
-                  <p className="font-mono text-sm font-bold text-white">{selectedVoyage.voyage_id}</p>
+                  <p className="text-2xs text-gray-400 uppercase tracking-wider">Voyage</p>
+                  <p className="font-mono text-sm font-bold text-[#0B1F1D]">{selectedVoyage.voyage_id}</p>
                 </div>
                 <div className="flex-shrink-0">
-                  <p className="text-2xs text-white/40 uppercase tracking-wider">Vessel</p>
-                  <p className="text-sm font-semibold text-white">{getVesselName(selectedVoyage.vessel_id)}</p>
+                  <p className="text-2xs text-gray-400 uppercase tracking-wider">Vessel</p>
+                  <p className="text-sm font-semibold text-[#0B1F1D]">{getVesselName(selectedVoyage.vessel_id)}</p>
                 </div>
                 <div className="flex-shrink-0">
-                  <p className="text-2xs text-white/40 uppercase tracking-wider">Destination</p>
-                  <p className="text-sm font-semibold text-white">{getLocationName(selectedVoyage.destination_location_id)}</p>
+                  <p className="text-2xs text-gray-400 uppercase tracking-wider">Destination</p>
+                  <p className="text-sm font-semibold text-[#0B1F1D]">{getLocationName(selectedVoyage.destination_location_id)}</p>
                 </div>
                 <div className="flex-shrink-0">
-                  <p className="text-2xs text-white/40 uppercase tracking-wider">Status</p>
+                  <p className="text-2xs text-gray-400 uppercase tracking-wider">Status</p>
                   <StatusChip status={selectedVoyage.status} />
                 </div>
                 <div className="flex-shrink-0">
-                  <p className="text-2xs text-white/40 uppercase tracking-wider">Progress</p>
+                  <p className="text-2xs text-gray-400 uppercase tracking-wider">Progress</p>
                   <p className="text-sm font-bold tabular-nums text-[#0E9C8F]">{selectedVoyage.progress_pct ?? 0}%</p>
                 </div>
                 {selectedVoyage.cargo_tonnes && (
                   <div className="flex-shrink-0">
-                    <p className="text-2xs text-white/40 uppercase tracking-wider">Cargo</p>
-                    <p className="text-sm font-semibold tabular-nums text-white">{selectedVoyage.cargo_tonnes} t</p>
+                    <p className="text-2xs text-gray-400 uppercase tracking-wider">Cargo</p>
+                    <p className="text-sm font-semibold tabular-nums text-[#0B1F1D]">{selectedVoyage.cargo_tonnes} t</p>
                   </div>
                 )}
                 {selectedVoyage.eta && (
                   <div className="flex-shrink-0">
-                    <p className="text-2xs text-white/40 uppercase tracking-wider">ETA</p>
-                    <p className="text-sm font-semibold text-white tabular-nums">
+                    <p className="text-2xs text-gray-400 uppercase tracking-wider">ETA</p>
+                    <p className="text-sm font-semibold text-[#0B1F1D] tabular-nums">
                       {new Date(selectedVoyage.eta).toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' })}
                     </p>
                   </div>
@@ -250,12 +250,12 @@ export function MarineMap() {
 
                 {/* Marine events timeline */}
                 {marineEvents.length > 0 && (
-                  <div className="flex items-center gap-4 ml-4 pl-4 border-l border-white/10 overflow-x-auto">
+                  <div className="flex items-center gap-4 ml-4 pl-4 border-l border-[#DCE3E2] overflow-x-auto">
                     {marineEvents.map((evt) => (
                       <div key={evt.event_id} className="flex-shrink-0 text-center">
                         <div className="w-2 h-2 rounded-full bg-[#0E9C8F] mx-auto mb-1" />
-                        <p className="text-2xs text-white/60">{evt.event_type}</p>
-                        <p className="text-2xs text-white/30">
+                        <p className="text-2xs text-gray-700">{evt.event_type}</p>
+                        <p className="text-2xs text-gray-400">
                           {evt.event_time ? new Date(evt.event_time).toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' }) : '—'}
                         </p>
                       </div>
@@ -332,19 +332,7 @@ function NativeGoogleMapContainer({
       const map = new window.google.maps.Map(containerRef.current, {
         center: { lat: centerLat, lng: centerLng },
         zoom,
-        styles: [
-          { elementType: 'geometry', stylers: [{ color: '#0A2520' }] },
-          { elementType: 'labels.text.fill', stylers: [{ color: '#6B9A90' }] },
-          { elementType: 'labels.text.stroke', stylers: [{ color: '#0A2520' }] },
-          { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#071C1A' }] },
-          { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#4A8C82' }] },
-          { featureType: 'landscape', elementType: 'geometry', stylers: [{ color: '#122C28' }] },
-          { featureType: 'road', stylers: [{ visibility: 'off' }] },
-          { featureType: 'transit', stylers: [{ visibility: 'off' }] },
-          { featureType: 'poi', stylers: [{ visibility: 'off' }] },
-          { featureType: 'administrative.country', elementType: 'geometry.stroke', stylers: [{ color: '#1D4A44' }] },
-          { featureType: 'administrative.country', elementType: 'labels.text.fill', stylers: [{ color: '#3D7A70' }] },
-        ],
+        styles: [],
         disableDefaultUI: false,
         zoomControl: true,
         mapTypeControl: false,
@@ -429,7 +417,7 @@ function NativeGoogleMapContainer({
           zIndex: isSelected ? 100 : 10,
           animation: isSelected && bounceAnim ? bounceAnim : null,
           icon: {
-            path: 'M 0,-12 L -6,6 L 0,3 L 6,6 Z',
+            path: 'M 0,0 C -4,-4 -8,-8 -8,-12 A 8,8 0 1,1 8,-12 C 4,-4 0,0 0,0 Z M 0,-8 A 4,4 0 1,0 0,-16 A 4,4 0 1,0 0,-8 Z',
             fillColor: isSelected ? '#0E9C8F' : v.status === 'Approaching' ? '#C99A3A' : '#4A8080',
             fillOpacity: 1,
             strokeColor: isSelected ? '#FFFFFF' : '#0E9C8F',
@@ -480,11 +468,11 @@ function SVGFallbackMap({
   const toY = (lat: number) => H - ((lat - minLat) / (maxLat - minLat)) * H;
 
   return (
-    <div className="w-full h-full flex flex-col relative bg-[#0A1F1E]">
+    <div className="w-full h-full flex flex-col relative bg-[#EBF5F4]">
       <svg viewBox={`0 0 ${W} ${H}`} className="flex-1 w-full h-full">
         <defs>
           <pattern id="gfgrid" width="40" height="40" patternUnits="userSpaceOnUse">
-            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(14,156,143,0.08)" strokeWidth="0.5" />
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(14,156,143,0.12)" strokeWidth="0.5" />
           </pattern>
         </defs>
         <rect width={W} height={H} fill="url(#gfgrid)" />
@@ -501,7 +489,7 @@ function SVGFallbackMap({
               y1={toY(origin.lat)}
               x2={toX(dest.lon)}
               y2={toY(dest.lat)}
-              stroke="rgba(14,156,143,0.3)"
+              stroke="rgba(14,156,143,0.4)"
               strokeWidth="1.5"
               strokeDasharray="4,4"
             />
@@ -512,7 +500,7 @@ function SVGFallbackMap({
         {(seedData.locations || []).map((loc) => (
           <g key={loc.location_id} className="cursor-pointer">
             <circle cx={toX(loc.lon)} cy={toY(loc.lat)} r={6} fill={loc.onshore_offshore === 'offshore' ? '#0E9C8F' : '#C99A3A'} opacity={0.9} />
-            <text x={toX(loc.lon) + 8} y={toY(loc.lat) + 3} fontSize="10" fill="rgba(245,247,247,0.7)" fontWeight="500">{loc.short_name}</text>
+            <text x={toX(loc.lon) + 8} y={toY(loc.lat) + 3} fontSize="10" fill="#0B1F1D" fontWeight="500">{loc.short_name}</text>
           </g>
         ))}
 
@@ -525,20 +513,20 @@ function SVGFallbackMap({
           return (
             <g key={voyage.voyage_id} className="cursor-pointer" onClick={() => onSelect(voyage.voyage_id)}>
               {isSelected && <circle cx={x} cy={y} r={16} fill="rgba(14,156,143,0.2)" stroke="#0E9C8F" strokeWidth="1.5" />}
-              <polygon
-                points={`${x},${y - 12} ${x - 7},${y + 6} ${x + 7},${y + 6}`}
+              <path
+                d={`M ${x},${y} C ${x - 4},${y - 4} ${x - 8},${y - 8} ${x - 8},${y - 12} A 8,8 0 1,1 ${x + 8},${y - 12} C ${x + 4},${y - 4} ${x},${y} ${x},${y} Z M ${x},${y - 8} A 4,4 0 1,0 ${x},${y - 16} A 4,4 0 1,0 ${x},${y - 8} Z`}
                 fill={isSelected ? '#0E9C8F' : '#5C7370'}
                 stroke="white"
                 strokeWidth="1.5"
               />
-              <text x={x} y={y + 22} fontSize="10" fill={isSelected ? '#0E9C8F' : 'rgba(245,247,247,0.8)'} fontWeight="bold" textAnchor="middle">
+              <text x={x} y={y + 22} fontSize="10" fill={isSelected ? '#0E9C8F' : '#0B1F1D'} fontWeight="bold" textAnchor="middle">
                 {voyage.voyage_id}
               </text>
             </g>
           );
         })}
       </svg>
-      <div className="absolute top-2 right-2 bg-black/60 backdrop-blur border border-white/10 px-3 py-1 rounded text-2xs text-white/50">
+      <div className="absolute top-2 right-2 bg-white/80 backdrop-blur border border-gray-200 px-3 py-1 rounded text-2xs text-gray-500">
         Arabian Gulf Marine Vector Map
       </div>
     </div>

@@ -57,14 +57,10 @@ function RouterContent() {
       {/* Persona Switcher — no app shell */}
       <Route path="/switch-persona" element={<PersonaSwitcher />} />
 
-      {/* Dark-theme routes */}
-      <Route element={<AppShell dark />}>
-        <Route path="/" element={<CommandCenter />} />
-        <Route path="/marine-map" element={<MarineMap />} />
-      </Route>
-
       {/* Light-theme routes */}
       <Route element={<AppShell dark={false} />}>
+        <Route path="/" element={<CommandCenter />} />
+        <Route path="/marine-map" element={<MarineMap />} />
         <Route path="/demands" element={<DemandPlanning />} />
         <Route path="/approvals" element={<MyApprovals />} />
         <Route path="/supply-base" element={<SupplyBase />} />

@@ -420,7 +420,7 @@ export function SupplyBase() {
                 >
                   <option value="">-- Unlinked / General Supply Base Cargo --</option>
                   {Object.values(demands)
-                    .filter((d) => ['Approved', 'Cargo Ready', 'Pending Approval'].includes(d.status))
+                    .filter((d) => ['Approved', 'Cargo Ready'].includes(d.status))
                     .map((d) => (
                       <option key={d.demand_id} value={d.demand_id}>
                         {d.demand_id} — Destination: {getLocationName(d.destination_location_id)} ({d.status})

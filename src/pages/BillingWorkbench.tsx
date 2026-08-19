@@ -39,7 +39,7 @@ export function BillingWorkbench() {
   const getCustomerName = (customerId?: string) =>
     seedData.customers?.find((c) => c.customer_id === customerId)?.short_name || customerId || '—';
 
-  const canEdit = ['PER-BIL', 'PER-OPS'].includes(currentPersonaId || '');
+  const canEdit = ['PER-BIL', 'PER-OPS', 'PER-FIN'].includes(currentPersonaId || '');
 
   const completedVoyagesWithoutBilling = Object.values(voyages).filter((v) => {
     if (v.status !== 'Completed') return false;

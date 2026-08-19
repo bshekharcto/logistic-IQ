@@ -58,16 +58,16 @@ export function LeftNav() {
               to={item.route}
               id={`nav-${(item.module || '').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`}
               className={`
-                flex items-center gap-2.5 px-3 py-2 rounded-md mb-0.5 text-xs font-medium
+                flex items-center gap-2.5 px-3 py-2 rounded-md mb-0.5 text-sm font-normal font-sans
                 transition-all duration-150 group relative
                 ${isActive
-                  ? 'nav-item-active text-[#0E9C8F]'
-                  : 'text-white/55 hover:text-white hover:bg-white/8'
+                  ? 'bg-white text-[#0A2A27] font-bold'
+                  : 'text-white hover:bg-white/8'
                 }
               `}
             >
               <NavIcon name={item.icon} />
-              <span className="flex-1">{item.module}</span>
+              <span className="flex-1 truncate" title={item.module}>{item.module}</span>
               {isApprovals && myTaskCount > 0 && (
                 <span className="w-4 h-4 bg-[#C99A3A] text-white text-2xs font-bold rounded-full flex items-center justify-center">
                   {myTaskCount > 9 ? '9+' : myTaskCount}

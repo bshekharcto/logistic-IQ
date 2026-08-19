@@ -76,6 +76,11 @@ export interface LogistiQStore {
       ccu_id?: string;
     }>
   ) => string;
+  createManifest: (manifestInput: {
+    origin_location_id: string;
+    destination_location_id: string;
+    planned_departure?: string;
+  }) => string;
 }
 
 // ── Default Workflow Transitions ──────────────────────────────────────────────
@@ -159,44 +164,145 @@ export const useStore = create<LogistiQStore>()(
         if (existing.loaded && existing.seedData) return; // already hydrated
 
         const seed = await loadSeedData();
+        const cleanSeed = {
+          ...seed,
+          demands: [],
+          demand_lines: [],
+          manifests: [],
+          voyages: [],
+          work_orders: [],
+          billing_requests: [],
+          ai_alerts: [],
+          persona_tasks: [],
+          notifications: [],
+          audit_events: [],
+          sap_integration_log: [],
+          personas: seed.personas.map((p: any) => {
+            const updated = { ...p, name: p.persona_name || p.name };
+            if (p.persona_id === 'PER-OPS') updated.avatar_initials = 'CC';
+            if (p.persona_id === 'PER-PLN') updated.avatar_initials = 'DP';
+            if (p.persona_id === 'PER-APR') updated.avatar_initials = 'AP';
+            if (p.persona_id === 'PER-HSE') updated.avatar_initials = 'IQ';
+            if (p.persona_id === 'PER-VSL') updated.avatar_initials = 'VP';
+            if (p.persona_id === 'PER-JTY') updated.avatar_initials = 'JO';
+            if (p.persona_id === 'PER-MAR') updated.avatar_initials = 'MO';
+            if (p.persona_id === 'PER-BIL') updated.avatar_initials = 'BW';
+            if (p.persona_id === 'PER-FIN') updated.avatar_initials = 'CA';
+            if (p.persona_id === 'PER-IT') updated.avatar_initials = 'AD';
+            return updated;
+          }),
+          vessels: (seed.vessels || []).map((v: any) => ({
+            ...v,
+            name: v.display_name || v.name || '',
+            status: v.operational_status || v.status || 'Available',
+            vessel_class_id: v.vessel_class || v.vessel_class_id || 'PSV',
+            max_cargo_tonnes: v.dwt_t || v.max_cargo_tonnes || 3000,
+          })),
+          materials: (seed.materials || []).map((m: any) => ({
+            ...m,
+            name: m.description || m.name || m.material_id || '',
+            weight_per_unit_kg: m.unit_weight_kg || m.weight_per_unit_kg || 100,
+          })),
+        };
+
         set({
           loaded: true,
-          seedData: seed,
-          demands: keyById<Demand>(seed.demands, 'demand_id'),
+          seedData: cleanSeed,
+          demands: {},
           ccus: keyById<CCU>(seed.ccus, 'ccu_id'),
-          manifests: keyById<Manifest>(seed.manifests, 'manifest_id'),
-          voyages: keyById<Voyage>(seed.voyages, 'voyage_id'),
-          workOrders: keyById<WorkOrder>(seed.work_orders, 'work_order_id'),
-          billingRequests: keyById<BillingRequest>(seed.billing_requests, 'billing_request_id'),
-          aiAlerts: keyById<AIAlert>(seed.ai_alerts, 'alert_id'),
-          personaTasks: keyById<PersonaTask>(seed.persona_tasks, 'task_id'),
-          notifications: keyById<Notification>(seed.notifications, 'notification_id'),
-          auditEvents: [...seed.audit_events],
-          sapLog: Array.isArray(seed.sap_integration_log) ? [...seed.sap_integration_log] : [],
-          kpis: { ...seed.dashboard_kpis },
+          manifests: {},
+          voyages: {},
+          workOrders: {},
+          billingRequests: {},
+          aiAlerts: {},
+          personaTasks: {},
+          notifications: {},
+          auditEvents: [],
+          sapLog: [],
+          kpis: {
+            ...seed.dashboard_kpis,
+            open_demands: 0,
+            pending_approvals: 0,
+            active_voyages: 0,
+            scheduled_next_24h: 0,
+            jetty_wos_today: 0,
+            compliance_exceptions: 0,
+            open_ai_alerts: 0,
+            pending_billing_aed: 0,
+          },
         });
       },
 
       // ── Reset demo ────────────────────────────────────────────────────────
       resetDemo: async () => {
-        // Wipe localStorage persisted data, then reload
         const seed = await loadSeedData();
+        const cleanSeed = {
+          ...seed,
+          demands: [],
+          demand_lines: [],
+          manifests: [],
+          voyages: [],
+          work_orders: [],
+          billing_requests: [],
+          ai_alerts: [],
+          persona_tasks: [],
+          notifications: [],
+          audit_events: [],
+          sap_integration_log: [],
+          personas: seed.personas.map((p: any) => {
+            const updated = { ...p, name: p.persona_name || p.name };
+            if (p.persona_id === 'PER-OPS') updated.avatar_initials = 'CC';
+            if (p.persona_id === 'PER-PLN') updated.avatar_initials = 'DP';
+            if (p.persona_id === 'PER-APR') updated.avatar_initials = 'AP';
+            if (p.persona_id === 'PER-HSE') updated.avatar_initials = 'IQ';
+            if (p.persona_id === 'PER-VSL') updated.avatar_initials = 'VP';
+            if (p.persona_id === 'PER-JTY') updated.avatar_initials = 'JO';
+            if (p.persona_id === 'PER-MAR') updated.avatar_initials = 'MO';
+            if (p.persona_id === 'PER-BIL') updated.avatar_initials = 'BW';
+            if (p.persona_id === 'PER-FIN') updated.avatar_initials = 'CA';
+            if (p.persona_id === 'PER-IT') updated.avatar_initials = 'AD';
+            return updated;
+          }),
+          vessels: (seed.vessels || []).map((v: any) => ({
+            ...v,
+            name: v.display_name || v.name || '',
+            status: v.operational_status || v.status || 'Available',
+            vessel_class_id: v.vessel_class || v.vessel_class_id || 'PSV',
+            max_cargo_tonnes: v.dwt_t || v.max_cargo_tonnes || 3000,
+          })),
+          materials: (seed.materials || []).map((m: any) => ({
+            ...m,
+            name: m.description || m.name || m.material_id || '',
+            weight_per_unit_kg: m.unit_weight_kg || m.weight_per_unit_kg || 100,
+          })),
+        };
+
         set({
           loaded: true,
-          seedData: seed,
+          seedData: cleanSeed,
           currentPersonaId: null,
-          demands: keyById<Demand>(seed.demands, 'demand_id'),
+          demands: {},
           ccus: keyById<CCU>(seed.ccus, 'ccu_id'),
-          manifests: keyById<Manifest>(seed.manifests, 'manifest_id'),
-          voyages: keyById<Voyage>(seed.voyages, 'voyage_id'),
-          workOrders: keyById<WorkOrder>(seed.work_orders, 'work_order_id'),
-          billingRequests: keyById<BillingRequest>(seed.billing_requests, 'billing_request_id'),
-          aiAlerts: keyById<AIAlert>(seed.ai_alerts, 'alert_id'),
-          personaTasks: keyById<PersonaTask>(seed.persona_tasks, 'task_id'),
-          notifications: keyById<Notification>(seed.notifications, 'notification_id'),
-          auditEvents: [...seed.audit_events],
-          sapLog: Array.isArray(seed.sap_integration_log) ? [...seed.sap_integration_log] : [],
-          kpis: { ...seed.dashboard_kpis },
+          manifests: {},
+          voyages: {},
+          workOrders: {},
+          billingRequests: {},
+          aiAlerts: {},
+          personaTasks: {},
+          notifications: {},
+          auditEvents: [],
+          sapLog: [],
+          kpis: {
+            ...seed.dashboard_kpis,
+            open_demands: 0,
+            pending_approvals: 0,
+            active_voyages: 0,
+            scheduled_next_24h: 0,
+            jetty_wos_today: 0,
+            compliance_exceptions: 0,
+            open_ai_alerts: 0,
+            pending_billing_aed: 0,
+          },
           toasts: [],
         });
       },
@@ -369,8 +475,12 @@ export const useStore = create<LogistiQStore>()(
               }
             }
 
-            // Create voyage when manifest is released
-            if (effect.includes('create Voyage') || effect.includes('create_voyage')) {
+            // Create voyage and work order when manifest is released
+            if (
+              effect.includes('create Voyage') ||
+              effect.includes('create_voyage') ||
+              effect.includes('create/attach Voyage')
+            ) {
               const manifest = s.manifests[entityId];
               if (manifest) {
                 const voyageId = `VYG-${Date.now()}`;
@@ -386,6 +496,22 @@ export const useStore = create<LogistiQStore>()(
                 };
                 if (!updates.voyages) updates.voyages = { ...s.voyages };
                 updates.voyages[voyageId] = newVoyage;
+
+                // Dynamically spawn the Work Order for offshore jetty unloading
+                const workOrderId = `WO-${Date.now()}`;
+                const newWorkOrder: WorkOrder = {
+                  work_order_id: workOrderId,
+                  voyage_id: voyageId,
+                  type: 'Offload Cargo',
+                  status: 'Scheduled',
+                  vessel_id: manifest.vessel_id,
+                  location_id: manifest.destination_location_id,
+                  planned_tonnes: manifest.total_cargo_tonnes || 10,
+                  actual_tonnes: 0,
+                  created_at: now,
+                };
+                if (!updates.workOrders) updates.workOrders = { ...s.workOrders };
+                updates.workOrders[workOrderId] = newWorkOrder;
               }
             }
           }
@@ -405,6 +531,38 @@ export const useStore = create<LogistiQStore>()(
                 }
               }
               updates.ccus = updatedCCUs;
+            }
+
+            const linkedDemandIds = manifestLines
+              .filter((ml) => ml.manifest_id === entityId && ml.demand_id)
+              .map((ml) => ml.demand_id as string);
+
+            if (linkedDemandIds.length > 0) {
+              const updatedDemands = { ...(updates.demands || s.demands) };
+              for (const demandId of linkedDemandIds) {
+                if (updatedDemands[demandId]) {
+                  updatedDemands[demandId] = { ...updatedDemands[demandId], status: 'In Execution' };
+                }
+              }
+              updates.demands = updatedDemands;
+            }
+          }
+
+          // Create Billing Request when Work Order is Completed
+          if (entityType === 'WorkOrder' && newStatus === 'Completed') {
+            const wo = s.workOrders[entityId];
+            if (wo) {
+              const billingId = `BIL-${Date.now()}`;
+              const newBilling: BillingRequest = {
+                billing_request_id: billingId,
+                voyage_id: wo.voyage_id,
+                customer_id: 'CUST-001', // default customer
+                status: 'Pending Validation',
+                total_aed: (wo.actual_tonnes || wo.planned_tonnes || 10) * 1500, // freight rate
+                created_at: now,
+              };
+              if (!updates.billingRequests) updates.billingRequests = { ...s.billingRequests };
+              updates.billingRequests[billingId] = newBilling;
             }
           }
 
@@ -721,9 +879,36 @@ export const useStore = create<LogistiQStore>()(
 
         return demandId;
       },
+      createManifest: (input) => {
+        const state = get();
+        const count = Object.keys(state.manifests).length + 101;
+        const manifestId = `MAN-2026-${count}`;
+        const now = getSimulatedNow();
+
+        const newManifest: Manifest = {
+          manifest_id: manifestId,
+          status: 'Draft',
+          origin_location_id: input.origin_location_id,
+          destination_location_id: input.destination_location_id,
+          planned_departure: input.planned_departure || now.split('T')[0],
+          total_cargo_tonnes: 0,
+        };
+
+        set((s) => ({
+          manifests: { ...s.manifests, [manifestId]: newManifest },
+        }));
+
+        get().pushToast({
+          title: 'Manifest Created',
+          body: `${manifestId} created as Draft for Voyage loadout planning.`,
+          variant: 'success',
+        });
+
+        return manifestId;
+      },
     }),
     {
-      name: 'logistiq-demo-v3',
+      name: 'logistiq-demo-v5-clean',
       // Only persist mutable state, not the raw seed (it's big)
       partialize: (s) => ({
         currentPersonaId: s.currentPersonaId,

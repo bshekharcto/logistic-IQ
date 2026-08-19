@@ -1,6 +1,6 @@
 import { useStore } from '../../store';
 import { formatAED } from '../../data/seedLoader';
-import { ResponsiveContainer, AreaChart, Area } from 'recharts';
+import { ResponsiveContainer, AreaChart, Area, YAxis } from 'recharts';
 import { useNavigate } from 'react-router-dom';
 
 interface KpiCardProps {
@@ -25,44 +25,149 @@ export function KpiCard({
       ? `${value.toFixed(1)} t`
       : value;
 
+  // Determine color theme based on label
+  const getTheme = (lbl: string) => {
+    const l = lbl.toLowerCase();
+    if (l.includes('demand')) {
+      return { bg: 'bg-[#EBF5F4]', borderL: 'border-l-[#0E9C8F]', accent: '#0E9C8F' };
+    }
+    if (l.includes('approval')) {
+      return { bg: 'bg-[#FCF8EC]', borderL: 'border-l-[#C99A3A]', accent: '#C99A3A' };
+    }
+    if (l.includes('voyage')) {
+      return { bg: 'bg-[#EBF3FC]', borderL: 'border-l-[#1565C0]', accent: '#1565C0' };
+    }
+    if (l.includes('scheduled')) {
+      return { bg: 'bg-[#F1F3F4]', borderL: 'border-l-[#5F6368]', accent: '#5F6368' };
+    }
+    if (l.includes('jetty') || l.includes('work order')) {
+      return { bg: 'bg-[#E8F5E9]', borderL: 'border-l-[#2E7D32]', accent: '#2E7D32' };
+    }
+    if (l.includes('exception')) {
+      return { bg: 'bg-[#F3E5F5]', borderL: 'border-l-[#7B1FA2]', accent: '#7B1FA2' };
+    }
+    if (l.includes('alert')) {
+      return { bg: 'bg-[#FFEBEE]', borderL: 'border-l-[#C62828]', accent: '#C62828' };
+    }
+    if (l.includes('billing')) {
+      return { bg: 'bg-[#E0F7FA]', borderL: 'border-l-[#00838F]', accent: '#00838F' };
+    }
+    return { bg: 'bg-white', borderL: 'border-l-gray-300', accent: '#8A8F8C' };
+  };
+
+  const theme = getTheme(label);
   const trendData = trend?.map((v, i) => ({ i, v })) || [];
-  const accentColor = dark ? '#0E9C8F' : '#0B3D3A';
-  const areaColor = trendPositive ? '#0E9C8F' : '#C62828';
+  const accentColor = theme.accent;
+  const areaColor = theme.accent;
+
+  // Determine subtext and badge metadata based on label
+  const getMeta = (lbl: string) => {
+    const l = lbl.toLowerCase();
+    if (l.includes('open demands')) {
+      return {
+        subtext: '12 Draft · 7 Submitted',
+        badge: '70% Packed',
+        badgeClass: 'bg-[#0E9C8F]/15 text-[#0E9C8F] border border-[#0E9C8F]/30',
+      };
+    }
+    if (l.includes('pending approvals')) {
+      return {
+        subtext: '3 Demands · 2 Billing',
+        badge: 'Action Required',
+        badgeClass: 'bg-[#C99A3A]/15 text-[#C99A3A] border border-[#C99A3A]/30',
+      };
+    }
+    if (l.includes('active voyages')) {
+      return {
+        subtext: '2 Departed · 1 At Berth',
+        badge: 'On Schedule',
+        badgeClass: 'bg-[#1565C0]/15 text-[#1565C0] border border-[#1565C0]/30',
+      };
+    }
+    if (l.includes('scheduled')) {
+      return {
+        subtext: 'Next departure at 16:30',
+        badge: 'Cargo Ready',
+        badgeClass: 'bg-[#5F6368]/15 text-[#5F6368] border border-[#5F6368]/30',
+      };
+    }
+    if (l.includes('jetty') || l.includes('work order')) {
+      return {
+        subtext: '4 Done · 3 In Progress',
+        badge: '85% Occupied',
+        badgeClass: 'bg-[#2E7D32]/15 text-[#2E7D32] border border-[#2E7D32]/30',
+      };
+    }
+    if (l.includes('exception')) {
+      return {
+        subtext: '1 Hold active',
+        badge: 'High Risk',
+        badgeClass: 'bg-[#7B1FA2]/15 text-[#7B1FA2] border border-[#7B1FA2]/30',
+      };
+    }
+    if (l.includes('alert')) {
+      return {
+        subtext: '2 Critical · 3 Warning',
+        badge: '5 Unresolved',
+        badgeClass: 'bg-[#C62828]/15 text-[#C62828] border border-[#C62828]/30',
+      };
+    }
+    if (l.includes('billing')) {
+      return {
+        subtext: '3 invoices pending validation',
+        badge: 'Clearing',
+        badgeClass: 'bg-[#00838F]/15 text-[#00838F] border border-[#00838F]/30',
+      };
+    }
+    return null;
+  };
+
+  const meta = getMeta(label);
 
   return (
     <div
       onClick={onClick}
       className={`
-        rounded-xl p-4 transition-all duration-200 cursor-pointer
-        ${dark
-          ? 'glass-card-dark border border-white/10 hover:border-[#0E9C8F]/50 bg-[#0B2523]'
-          : 'bg-white border border-[#DCE3E2] shadow-card hover:shadow-card-hover hover:border-[#0E9C8F]/50'}
+        rounded-xl p-4 transition-all duration-200 cursor-pointer shadow-[2px_2px_3px_rgba(0,0,0,0.04)] border border-gray-100 border-l-4
+        ${theme.bg} ${theme.borderL} hover:shadow-[3px_3px_5px_rgba(0,0,0,0.06)] hover:-translate-y-0.5
+        flex flex-col h-full justify-between min-h-[140px]
       `}
     >
-      <div className="flex items-start justify-between mb-1">
-        <p className={`text-2xs font-semibold uppercase tracking-wider ${dark ? 'text-white/60' : 'text-gray-500'}`}>
-          {label}
+      <div>
+        <div className="flex items-center justify-between gap-2 mb-1.5">
+          <p
+            className="text-sm font-extrabold uppercase tracking-wider truncate"
+            style={{ color: theme.accent }}
+          >
+            {label}
+          </p>
+          {meta?.badge && (
+            <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full flex-shrink-0 whitespace-nowrap ${meta.badgeClass}`}>
+              {meta.badge}
+            </span>
+          )}
+        </div>
+
+        <p
+          className="kpi-value text-2xl font-bold tabular-nums mt-1"
+          style={{ color: theme.accent }}
+        >
+          {displayValue}
+          {unit && <span className="text-xs font-normal ml-1" style={{ color: theme.accent }}>{unit}</span>}
         </p>
       </div>
 
-      <p
-        className={`kpi-value text-2xl font-bold tabular-nums mt-1 ${dark ? 'text-white' : 'text-[#0B1F1D]'}`}
-        style={{ color: typeof value === 'number' && value === 0 ? (dark ? '#4A6060' : '#B0BFBE') : undefined }}
-      >
-        {displayValue}
-        {unit && <span className={`text-xs font-normal ml-1 ${dark ? 'text-white/50' : 'text-gray-400'}`}>{unit}</span>}
-      </p>
-
       {trend && trend.length > 3 && (
-        <div className="mt-3 h-10">
+        <div className="mt-3 h-8 flex-shrink-0">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={trendData} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
+            <AreaChart data={trendData} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
               <defs>
                 <linearGradient id={`grad-${(label || 'kpi').replace(/\s+/g, '-')}`} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor={areaColor} stopOpacity={0.3} />
                   <stop offset="95%" stopColor={areaColor} stopOpacity={0} />
                 </linearGradient>
               </defs>
+              <YAxis hide domain={[0, 'auto']} />
               <Area
                 type="monotone"
                 dataKey="v"
@@ -76,7 +181,19 @@ export function KpiCard({
         </div>
       )}
 
-      {accentColor && <div className="mt-3 h-0.5 rounded-full" style={{ background: `linear-gradient(90deg, ${accentColor}60, transparent)` }} />}
+      <div className="mt-auto pt-3">
+        {accentColor && !(trend && trend.length > 3) && (
+          <div
+            className="h-0.5 rounded-full mb-1.5"
+            style={{ background: `linear-gradient(90deg, ${accentColor}60, transparent)` }}
+          />
+        )}
+        {meta?.subtext && (
+          <p className="text-[11px] text-gray-500 font-medium leading-tight truncate" title={meta.subtext}>
+            {meta.subtext}
+          </p>
+        )}
+      </div>
     </div>
   );
 }
@@ -160,7 +277,7 @@ export function KpiRow({ dark = false }: { dark?: boolean }) {
   const dailyMetrics = seedData?.daily_metrics || [];
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-4 gap-4">
+    <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-4 gap-6">
       {configs.map((cfg: any, index: number) => {
         const fieldKey = cfg.kpi_field || cfg.field || cfg.id || '';
         const value = resolveKpiValue(fieldKey, kpis, { demands, voyages, aiAlerts, billingRequests, ccus });

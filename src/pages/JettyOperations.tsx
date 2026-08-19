@@ -228,7 +228,7 @@ export function JettyOperations() {
                   {/* Action buttons */}
                   {canEdit && (
                     <div className="flex gap-2">
-                      {selectedOrder.status === 'Planned' && (
+                      {(selectedOrder.status === 'Planned' || selectedOrder.status === 'Scheduled') && (
                         <button
                           id="start-wo-btn"
                           onClick={() => applyTransition('WorkOrder', selectedOrder.work_order_id, 'Start Work Order')}

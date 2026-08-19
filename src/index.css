@@ -1,9 +1,11 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /* ── Google Fonts ───────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
 
 /* ── CSS Custom Properties (brand tokens) ────────────── */
 :root {
@@ -11,7 +13,7 @@
   --brand-primary-dark: #062825;
   --brand-accent-teal: #0E9C8F;
   --brand-accent-gold: #C99A3A;
-  --brand-surface: #F5F7F7;
+  --brand-surface: #FFFFFF;
   --brand-surface-dark: #0F1B1A;
   --brand-text-primary: #0B1F1D;
   --brand-text-inverse: #F5F7F7;

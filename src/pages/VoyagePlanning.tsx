@@ -11,18 +11,34 @@ export function VoyagePlanning() {
   const [assigningVessel, setAssigningVessel] = useState(false);
   const [selectedVessel, setSelectedVessel] = useState<string>('');
 
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [newOrigin, setNewOrigin] = useState('LOC-UZK');
+  const [newDestination, setNewDestination] = useState('LOC-ZUK');
+  const [newDepartureDate, setNewDepartureDate] = useState('2026-08-20');
+
+  const handleConfirmCreate = () => {
+    const id = createManifest({
+      origin_location_id: newOrigin,
+      destination_location_id: newDestination,
+      planned_departure: newDepartureDate,
+    });
+    setSelectedId(id);
+    setShowCreateModal(false);
+  };
+
   useEffect(() => {
     if (paramId) {
       setSelectedId(paramId);
     }
   }, [paramId]);
 
-  const { seedData, manifests, ccus, applyTransition, currentPersonaId } = useStore((s) => ({
+  const { seedData, manifests, ccus, applyTransition, currentPersonaId, createManifest } = useStore((s) => ({
     seedData: s.seedData,
     manifests: s.manifests,
     ccus: s.ccus,
     applyTransition: s.applyTransition,
     currentPersonaId: s.currentPersonaId,
+    createManifest: s.createManifest,
   }));
 
   if (!seedData) return null;
@@ -50,14 +66,26 @@ export function VoyagePlanning() {
   const canAssignVessel = currentPersonaId === 'PER-VSL' && selectedManifest;
 
   const availableVessels = (seedData.vessels || []).filter(
-    (v) => v.status === 'Available' || v.status === 'Scheduled'
+    (v) => v.status === 'Available' || v.status === 'Scheduled' || v.status === 'Assigned'
   );
 
   const handleAssignVessel = () => {
     if (!selectedManifest || !selectedVessel) return;
+    
+    // Update the manifest's vessel in the store
+    useStore.setState((s) => ({
+      manifests: {
+        ...s.manifests,
+        [selectedManifest.manifest_id]: {
+          ...selectedManifest,
+          vessel_id: selectedVessel,
+        },
+      },
+    }));
+
     useStore.getState().pushToast({
       title: 'Vessel Assigned',
-      body: `${selectedVessel} assigned to ${selectedManifest.manifest_id}`,
+      body: `${seedData?.vessels?.find(v => v.vessel_id === selectedVessel)?.name || selectedVessel} assigned to ${selectedManifest.manifest_id}`,
       variant: 'success',
     });
     setAssigningVessel(false);
@@ -67,9 +95,19 @@ export function VoyagePlanning() {
     <div className="flex h-[calc(100vh-56px)] overflow-hidden">
       {/* Left — manifest list */}
       <div className="bg-white border-r border-[#DCE3E2] overflow-y-auto flex-shrink-0" style={{ width: '380px' }}>
-        <div className="px-4 py-3 border-b border-[#DCE3E2]">
-          <h1 className="text-sm font-bold text-[#0B1F1D]">Voyage Planning</h1>
-          <p className="text-2xs text-gray-400">{manifestList.length} manifests</p>
+        <div className="px-4 py-3 border-b border-[#DCE3E2] flex items-center justify-between">
+          <div>
+            <h1 className="text-sm font-bold text-[#0B1F1D]">Voyage Planning</h1>
+            <p className="text-2xs text-gray-400">{manifestList.length} manifests</p>
+          </div>
+          {currentPersonaId === 'PER-VSL' && (
+            <button
+              onClick={() => setShowCreateModal(true)}
+              className="text-2xs bg-[#0E9C8F] hover:bg-[#0B3D3A] text-white px-2.5 py-1 rounded font-semibold transition-all shadow-[0_1.5px_2px_rgba(0,0,0,0.04)] animate-fade-in"
+            >
+              + New
+            </button>
+          )}
         </div>
 
         <div className="divide-y divide-gray-50">
@@ -279,6 +317,68 @@ export function VoyagePlanning() {
               <button onClick={() => setAssigningVessel(false)} className="flex-1 border border-[#DCE3E2] text-gray-600 text-xs py-2 rounded-md">Cancel</button>
               <button onClick={handleAssignVessel} disabled={!selectedVessel} className="flex-1 bg-[#0B3D3A] text-white text-xs font-semibold py-2 rounded-md disabled:opacity-40">
                 Assign
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create Manifest Modal */}
+      {showCreateModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center animate-fade-in" onClick={() => setShowCreateModal(false)}>
+          <div className="bg-white rounded-xl p-5 max-w-sm w-full mx-4 shadow-xl border border-gray-100 animate-scale-up" onClick={(e) => e.stopPropagation()}>
+            <h2 className="text-sm font-bold text-[#0B1F1D] mb-3">Create Shipping Manifest</h2>
+            
+            <div className="space-y-3 mb-4">
+              <div>
+                <label className="block text-2xs text-gray-400 uppercase tracking-wider mb-1">Origin Base</label>
+                <select
+                  value={newOrigin}
+                  onChange={(e) => setNewOrigin(e.target.value)}
+                  className="w-full text-xs border border-[#DCE3E2] rounded-lg p-2 bg-white text-[#0B1F1D] focus:border-[#0E9C8F] focus:outline-none"
+                >
+                  {(seedData.locations || [])
+                    .filter((loc) => loc.onshore_offshore === 'onshore')
+                    .map((loc) => (
+                      <option key={loc.location_id} value={loc.location_id}>
+                        {loc.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-2xs text-gray-400 uppercase tracking-wider mb-1">Destination Base / Platform</label>
+                <select
+                  value={newDestination}
+                  onChange={(e) => setNewDestination(e.target.value)}
+                  className="w-full text-xs border border-[#DCE3E2] rounded-lg p-2 bg-white text-[#0B1F1D] focus:border-[#0E9C8F] focus:outline-none"
+                >
+                  {(seedData.locations || [])
+                    .filter((loc) => loc.onshore_offshore === 'offshore')
+                    .map((loc) => (
+                      <option key={loc.location_id} value={loc.location_id}>
+                        {loc.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-2xs text-gray-400 uppercase tracking-wider mb-1">Planned Departure</label>
+                <input
+                  type="date"
+                  value={newDepartureDate}
+                  onChange={(e) => setNewDepartureDate(e.target.value)}
+                  className="w-full text-xs border border-[#DCE3E2] rounded-lg p-2 bg-white text-[#0B1F1D] focus:border-[#0E9C8F] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-2">
+              <button onClick={() => setShowCreateModal(false)} className="flex-1 border border-[#DCE3E2] text-gray-600 text-xs py-2 rounded-md hover:bg-gray-50 transition-all">Cancel</button>
+              <button onClick={handleConfirmCreate} className="flex-1 bg-[#0B3D3A] text-white text-xs font-semibold py-2 rounded-md hover:bg-[#082E2B] transition-all">
+                Create Manifest
               </button>
             </div>
           </div>
